@@ -88,9 +88,9 @@ const CATEGORIES: CategoryKey[] = [
 
 /** A greyed, illustrative first-move that teaches the colour legend. */
 const EXAMPLE_FEEDBACK: CategoryFeedback[] = [
-  { category: "music_director", state: "wrong", value: "A.R. Rahman" },
+  { category: "music_director", state: "wrong", value: "Mithoon" },
   { category: "singers", state: "partial", value: "Arijit Singh" },
-  { category: "year", state: "partial-weak", value: "2015", direction: "up" },
+  { category: "year", state: "partial-weak", value: "2013", direction: "up" },
   { category: "movie", state: "wrong", value: "Aashiqui 2" },
   { category: "genre", state: "exact", value: "Romantic" },
 ];

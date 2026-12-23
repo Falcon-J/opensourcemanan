@@ -141,6 +141,12 @@ export function GeetdleApp({
     return summarizePossibilities(remainingPossibilities(catalog, guesses));
   }, [catalog, guesses]);
 
+  // Songs already played, so a repeat can't burn a guess.
+  const guessedIds = useMemo(
+    () => new Set(guesses.flatMap((g) => (g.song ? [g.song.id] : []))),
+    [guesses],
+  );
+
   const handleShare = () => setShowShare(true);
 
   const handleGiveUp = async () => {
@@ -175,7 +181,7 @@ export function GeetdleApp({
   };
 
   const handleGuess = async (song: CatalogSong) => {
-    if (submitting || isWon || isLost) return;
+    if (submitting || isWon || isLost || guessedIds.has(song.id)) return;
     setSubmitting(true);
     try {
       const res = await fetch("/api/geetdle/guess", {
@@ -279,6 +285,7 @@ export function GeetdleApp({
             <GuessInput
               catalog={catalog}
               onGuess={handleGuess}
+              guessedIds={guessedIds}
               disabled={submitting || catalog.length === 0}
               autoFocus
             />

@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPuzzleNumber, PUZZLE_EPOCH_UTC } from "@/lib/games/geetdle/rules";
 
+// The list grows every day at 00:00 UTC. Statically prerendered, "today" would
+// freeze at the day of the last deploy.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Geetdle Archive — Past Daily Puzzles",
   description: "Replay every past Geetdle daily Bollywood song puzzle.",

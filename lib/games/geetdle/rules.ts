@@ -164,6 +164,15 @@ function normalize(str: string): string {
 }
 
 /**
+ * True when the typed text is this song's title, ignoring case and punctuation.
+ * Titles with no latin letters or digits normalize to "" and never match.
+ */
+export function isExactTitle(query: string, title: string): boolean {
+  const q = normalize(query);
+  return q !== "" && q === normalize(title);
+}
+
+/**
  * Check if the guess won the game
  */
 export function isWinningGuess(feedback: CategoryFeedback[]): boolean {

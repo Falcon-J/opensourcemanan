@@ -2,12 +2,15 @@
 
 import { useState, useRef, useMemo, useCallback } from "react";
 import Fuse from "fuse.js";
+import { isExactTitle } from "@/lib/games/geetdle/rules";
 import type { CatalogSong } from "@/lib/games/geetdle/types";
 
 interface GuessInputProps {
   /** The full lean catalog, shipped to the client — search runs locally, instantly. */
   catalog: CatalogSong[];
   onGuess: (song: CatalogSong) => void;
+  /** Songs already played. They stay listed but can't be submitted again. */
+  guessedIds: ReadonlySet<string>;
   disabled?: boolean;
   autoFocus?: boolean;
 }
@@ -17,12 +20,15 @@ const MAX_SUGGESTIONS = 8;
 export function GuessInput({
   catalog,
   onGuess,
+  guessedIds,
   disabled = false,
   autoFocus = false,
 }: GuessInputProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
+  // Title of the song the player just tried to repeat, for the status line.
+  const [repeated, setRepeated] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Instant, local fuzzy match. Fuse tolerates typos, phonetic slips, and the
@@ -53,6 +59,12 @@ export function GuessInput({
     return fuse
       .search(q)
       .sort((a, b) => {
+        // Enter submits the top row, so the title the player typed must come
+        // before songs that only match on movie or singer.
+        const byTitle =
+          Number(isExactTitle(q, b.item.song_title)) -
+          Number(isExactTitle(q, a.item.song_title));
+        if (byTitle !== 0) return byTitle;
         const byScore = (a.score ?? 0) - (b.score ?? 0);
         // Within a hair of each other on relevance? Prefer the more popular
         // song (lower refIndex, since the catalog is popularity-sorted).
@@ -64,15 +76,21 @@ export function GuessInput({
   }, [query, fuse]);
 
   const showSuggestions = open && suggestions.length > 0;
+  const noMatches = query.trim().length >= 2 && suggestions.length === 0;
 
   const submit = useCallback(
     (song: CatalogSong) => {
+      if (guessedIds.has(song.id)) {
+        setRepeated(song.song_title);
+        setOpen(false); // the list would cover the status line
+        return;
+      }
       onGuess(song);
       setQuery("");
       setOpen(false);
       setSelectedIndex(-1);
     },
-    [onGuess],
+    [onGuess, guessedIds],
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -111,6 +129,7 @@ export function GuessInput({
               setQuery(e.target.value);
               setOpen(true);
               setSelectedIndex(-1);
+              setRepeated(null);
             }}
             onKeyDown={handleKeyDown}
             onFocus={() => setOpen(true)}
@@ -133,6 +152,11 @@ export function GuessInput({
                   >
                     <span className="text-sm font-medium text-ink">
                       {song.song_title}
+                      {guessedIds.has(song.id) && (
+                        <span className="ml-2 text-xs font-normal text-faint">
+                          Already guessed
+                        </span>
+                      )}
                     </span>
                     <span className="text-xs text-muted">
                       {song.movie} ({song.year}) · {song.singers}
@@ -154,10 +178,15 @@ export function GuessInput({
       </form>
 
       <p
+        role="status"
         className="mt-3 pl-1 text-xs tracking-wide text-faint"
         style={{ fontFamily: "var(--mono-family)" }}
       >
-        START TYPING TO SEARCH THE DATABASE
+        {repeated
+          ? `YOU ALREADY GUESSED ${repeated.toUpperCase()}`
+          : noMatches
+            ? "NO SONGS FOUND. TRY ANOTHER SPELLING"
+            : "START TYPING TO SEARCH THE DATABASE"}
       </p>
     </div>
   );
